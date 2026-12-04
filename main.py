@@ -274,13 +274,19 @@ def view_assignments(state: State) -> Page:
     if len(state.assignments) == 0:
         content.append("You have not added any assignments yet.")
     else:
-        for index, assignment in enumerate(state.assignments):
-            content.append(assignment_description(assignment))
+        assignment_items = []
+        for assignment in state.assignments:
+            assignment_items.append(assignment_description(assignment))
 
+        # BulletedList displays each assignment on its own line.
+        content.append(BulletedList(assignment_items))
+
+        # Keep a separate completion button for each unfinished assignment.
+        for index, assignment in enumerate(state.assignments):
             if not assignment.completed:
                 content.append(
                     Button(
-                        "Mark as Completed",
+                        "Mark as Completed: " + assignment.name,
                         "complete_assignment",
                         [Argument("assignment_index", index)]
                     )
@@ -338,25 +344,27 @@ def upcoming_deadlines(state: State) -> Page:
         Header("Upcoming Deadlines"),
         "Unfinished assignments due within the next 7 days:"
     ]
-    found_upcoming = False
+    upcoming_items = []
 
     for assignment in state.assignments:
         if is_upcoming(assignment):
-            content.append(assignment_description(assignment))
-            found_upcoming = True
+            upcoming_items.append(assignment_description(assignment))
 
-    if not found_upcoming:
+    if len(upcoming_items) > 0:
+        content.append(BulletedList(upcoming_items))
+    else:
         content.append("There are no upcoming deadlines.")
 
     content.append(Header("Overdue Assignments"))
-    found_overdue = False
+    overdue_items = []
 
     for assignment in state.assignments:
         if is_overdue(assignment):
-            content.append(assignment_description(assignment))
-            found_overdue = True
+            overdue_items.append(assignment_description(assignment))
 
-    if not found_overdue:
+    if len(overdue_items) > 0:
+        content.append(BulletedList(overdue_items))
+    else:
         content.append("There are no overdue assignments.")
 
     content.extend([
@@ -424,27 +432,37 @@ def filtered_assignments(state: State) -> Page:
         Header("Filtered Assignments"),
         "Selected course: " + state.selected_course
     ]
-    found_assignment = False
+    matching_assignments = []
 
-    for index, assignment in enumerate(state.assignments):
+    for assignment in state.assignments:
         if (
             state.selected_course == "All Courses"
             or assignment.course == state.selected_course
         ):
-            content.append(assignment_description(assignment))
-            found_assignment = True
+            matching_assignments.append(assignment_description(assignment))
 
-            if not assignment.completed:
-                content.append(
-                    Button(
-                        "Mark as Completed",
-                        "complete_assignment",
-                        [Argument("assignment_index", index)]
-                    )
-                )
-
-    if not found_assignment:
+    if len(matching_assignments) > 0:
+        content.append(BulletedList(matching_assignments))
+    else:
         content.append("No assignments match this course.")
+
+    # Show completion buttons separately so each button stays connected
+    # to the correct assignment in the State list.
+    for index, assignment in enumerate(state.assignments):
+        if (
+            not assignment.completed
+            and (
+                state.selected_course == "All Courses"
+                or assignment.course == state.selected_course
+            )
+        ):
+            content.append(
+                Button(
+                    "Mark as Completed: " + assignment.name,
+                    "complete_assignment",
+                    [Argument("assignment_index", index)]
+                )
+            )
 
     content.extend([
         Button("Choose Another Course", "filter_assignments"),
@@ -464,14 +482,15 @@ def completed_assignments(state: State) -> Page:
     the student has finished.
     """
     content = [Header("Completed Assignments")]
-    found_assignment = False
+    completed_items = []
 
     for assignment in state.assignments:
         if assignment.completed:
-            content.append(assignment_description(assignment))
-            found_assignment = True
+            completed_items.append(assignment_description(assignment))
 
-    if not found_assignment:
+    if len(completed_items) > 0:
+        content.append(BulletedList(completed_items))
+    else:
         content.append("You have not completed any assignments yet.")
 
     content.extend([
@@ -600,4 +619,3 @@ start_server(
         "Welcome to your Study Planner!"
     )
 )
-
